@@ -1,0 +1,42 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd
+  namespace: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  sources:
+    - repoURL: https://argoproj.github.io/argo-helm
+      chart: argo-cd
+      targetRevision: 9.2.3
+      helm:
+        valueFiles:
+          - $values/apps/argocd/values.yaml
+        valuesObject:
+          # Preserve the existing bootstrap credentials during self-management.
+          configs:
+            secret:
+              createSecret: false
+          redisSecretInit:
+            enabled: false
+    - repoURL: https://github.com/fedoteh/k8s-on-raspberry-pi.git
+      targetRevision: main
+      ref: values
+  # The chart renders a second port even when the Gateway terminates TLS.
+  # Preserve the live HTTP-only Service on adoption.
+  ignoreDifferences:
+    - group: ""
+      kind: Service
+      name: argocd-server
+      namespace: argocd
+      jqPathExpressions:
+        - '.spec.ports[] | select(.name == "https")'
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - RespectIgnoreDifferences=true

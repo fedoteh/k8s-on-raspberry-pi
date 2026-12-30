@@ -7,46 +7,27 @@ I want to certify CKA so this is my logbook for everything I've done so far. Som
 - Use non-deprecated (or soon to be deprecated) CNIs, e.g., Cilium
 - Use Kubernetes v1.35 (currently just released)
 
-## Helm and Argo CD
+## App of Apps
 
-Follow the [installation guide](docs/instructions-manually.md) to bootstrap Cilium
-and Argo CD with Helm. Argo CD then renders the charts pinned by `targetRevision`
-in [argocd/apps](argocd/apps). Pi-hole and Longhorn read their values from
-`main` on GitHub. Sealed Secrets uses the Bitnami chart defaults.
+On a [new cluster](docs/instructions-manually.md), Helm starts Cilium so pods
+can reach the network, then starts Argo CD so it can read Git. After this
+one-time bootstrap, Argo CD manages both charts alongside the other apps.
 
-**Existing clusters:** follow the [staged chart upgrades](docs/chart-upgrades.md)
-before applying these standalone Applications. Applying the final Longhorn
-manifest directly to 1.10.1 would skip required releases. Argo CD picks up
-changes to referenced values files on `main` automatically.
+[`cluster-root`](argocd/root.yaml) watches [argocd/kustomization.yaml](argocd/kustomization.yaml)
+on `main`. It manages the Bitnami repository registration and seven Applications.
 
-### Existing Helm releases
+| Children | Source |
+| --- | --- |
+| Cilium, Argo CD, Longhorn, Pi-hole | Helm charts and values from `apps/` |
+| Sealed Secrets | Bitnami OCI chart |
+| OLED agent, Telegram bot | Production Kustomize overlays |
 
-Before handing over Pi-hole and Sealed Secrets, back up Pi-hole data and the
-controller's sealing keys. Keep both Helm releases installed. Running
-`helm uninstall` would delete resources that Argo CD needs.
+**Existing cluster:** follow the [one-time handover](docs/app-of-apps.md)
+after merging. Run `kubectl kustomize argocd` to see the effective versions.
+Temporary patches hold Longhorn, Cilium and Pi-hole at the installed releases
+until each [upgrade step](docs/chart-upgrades.md) is merged. Applying files
+directly from `argocd/apps/` bypasses those patches.
 
-Register the public OCI repository, then create each new Application at its
-installed chart version with automatic sync temporarily removed. Run from
-the repository root after confirming the installed versions with `helm list -A`.
-
-```bash
-kubectl apply -f argocd/repositories/bitnamicharts.yaml
-kubectl patch --local -f argocd/apps/sealed-secrets.yaml --type=merge \
-  -p '{"spec":{"syncPolicy":{"automated":null}}}' -o yaml | kubectl create -f -
-kubectl patch --local -f argocd/apps/pihole.yaml --type=json \
-  -p '[{"op":"remove","path":"/spec/syncPolicy/automated"},{"op":"replace","path":"/spec/sources/0/targetRevision","value":"2.35.0"}]' \
-  -o yaml | kubectl create -f -
-```
-
-Review each diff in Argo CD. Check the Pi-hole PVC, service addresses, and
-Sealed Secrets controller and CRD. Resolve unexpected replacements before
-syncing. Sync each app manually and verify DNS and secret decryption. Once
-healthy, enable automatic sync for Sealed Secrets. Keep Pi-hole on 2.35.0
-until the [Pi-hole upgrade](docs/chart-upgrades.md#pi-hole).
-
-```bash
-kubectl apply -f argocd/apps/sealed-secrets.yaml
-```
-
-Manage these resources through Argo CD from then on. Helm release history
-remains in the cluster and will no longer reflect subsequent changes.
+Once the root is active, merge reviewed changes to `main` to deploy them.
+Register new child manifests in the resource list. The root itself is outside
+that list, so changes to `argocd/root.yaml` need a separate apply.

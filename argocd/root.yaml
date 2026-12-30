@@ -1,0 +1,19 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cluster-root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/fedoteh/k8s-on-raspberry-pi.git
+    targetRevision: main
+    path: argocd
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      # Removing a child from Git requires an explicit retirement decision.
+      prune: false
+      selfHeal: true
