@@ -12,7 +12,7 @@ sudo chmod 700 /var/lib/longhorn
 
 On the master/control-plane node:
 ```bash
-curl -sSfL -o longhornctl https://github.com/longhorn/cli/releases/download/v1.10.1/longhornctl-linux-arm64
+curl -sSfL -o longhornctl https://github.com/longhorn/cli/releases/download/v1.13.1/longhornctl-linux-arm64
 chmod +x longhornctl
 kubectl create namespace longhorn-system
 ./longhornctl check preflight --kubeconfig=~/.kube/config

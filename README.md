@@ -14,9 +14,10 @@ and Argo CD with Helm. Argo CD then renders the charts pinned by `targetRevision
 in [argocd/apps](argocd/apps). Pi-hole and Longhorn read their values from
 `main` on GitHub. Sealed Secrets uses the Bitnami chart defaults.
 
-These are standalone Applications. After merging a chart version change, apply
-the updated Application manifest to register the new revision. Argo CD picks
-up changes to referenced values files on `main` automatically.
+**Existing clusters:** follow the [staged chart upgrades](docs/chart-upgrades.md)
+before applying these standalone Applications. Applying the final Longhorn
+manifest directly to 1.10.1 would skip required releases. Argo CD picks up
+changes to referenced values files on `main` automatically.
 
 ### Existing Helm releases
 
@@ -24,25 +25,27 @@ Before handing over Pi-hole and Sealed Secrets, back up Pi-hole data and the
 controller's sealing keys. Keep both Helm releases installed. Running
 `helm uninstall` would delete resources that Argo CD needs.
 
-Register the public OCI repository, then create each new Application with
-automatic sync temporarily removed. Run from the repository root.
+Register the public OCI repository, then create each new Application at its
+installed chart version with automatic sync temporarily removed. Run from
+the repository root after confirming the installed versions with `helm list -A`.
 
 ```bash
 kubectl apply -f argocd/repositories/bitnamicharts.yaml
-for app in sealed-secrets pihole; do
-  kubectl patch --local -f "argocd/apps/$app.yaml" --type=merge \
-    -p '{"spec":{"syncPolicy":{"automated":null}}}' -o yaml | kubectl create -f -
-done
+kubectl patch --local -f argocd/apps/sealed-secrets.yaml --type=merge \
+  -p '{"spec":{"syncPolicy":{"automated":null}}}' -o yaml | kubectl create -f -
+kubectl patch --local -f argocd/apps/pihole.yaml --type=json \
+  -p '[{"op":"remove","path":"/spec/syncPolicy/automated"},{"op":"replace","path":"/spec/sources/0/targetRevision","value":"2.35.0"}]' \
+  -o yaml | kubectl create -f -
 ```
 
 Review each diff in Argo CD. Check the Pi-hole PVC, service addresses, and
 Sealed Secrets controller and CRD. Resolve unexpected replacements before
 syncing. Sync each app manually and verify DNS and secret decryption. Once
-healthy, enable automatic sync by applying the original manifests.
+healthy, enable automatic sync for Sealed Secrets. Keep Pi-hole on 2.35.0
+until the [Pi-hole upgrade](docs/chart-upgrades.md#pi-hole).
 
 ```bash
 kubectl apply -f argocd/apps/sealed-secrets.yaml
-kubectl apply -f argocd/apps/pihole.yaml
 ```
 
 Manage these resources through Argo CD from then on. Helm release history
