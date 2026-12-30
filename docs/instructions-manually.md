@@ -210,23 +210,17 @@ Note we will install Helm in the cluster later. The binaries are installed now i
 
 ### 3e. Installing Cilium
 
-We add the repo first:
+From the repository root, check the API server address, devices and pod CIDR in
+[`apps/cilium/values.yaml`](../apps/cilium/values.yaml). On a fresh cluster,
+install the Gateway API CRDs before Cilium.
 ```
+kubectl create -f https://github.com/kubernetes-sigs/gateway-api/releases/download/monthly-2025.12/monthly-2025.12-install.yaml
 helm repo add cilium https://helm.cilium.io/
 helm repo update
-```
-Now we install cilium in the control plane node (replace the IP address with the one used on step [3c](#3c-initializing-the-control-plane)):
-```
 helm install cilium cilium/cilium \
+  --version 1.18.5 \
   --namespace kube-system \
-  --set kubeProxyReplacement=true \
-  --set k8sServiceHost=<put-your-master-node-ip> \
-  --set k8sServicePort=6443 \
-  --set cni.binPath=/usr/lib/cni \
-  --set cni.confPath=/etc/cni/net.d \
-  --set ipam.mode=cluster-pool \
-  --set ipam.operator.clusterPoolIPv4PodCIDRList="10.244.0.0/16" \
-  --set ipam.operator.clusterPoolIPv4MaskSize=24
+  --values apps/cilium/values.yaml
 ```
 > *Note*: We are removing kube-proxy entirely (`--set kubeProxyReplacement=true`); Cilium handles service routing via eBPF.
 
@@ -289,7 +283,8 @@ kubectl create namespace argocd
 helm repo add argo https://argoproj.github.io/argo-helm
 helm repo update
 
-helm upgrade --install argocd argo/argo-cd \
+helm install argocd argo/argo-cd \
+  --version 9.2.3 \
   --namespace argocd
 
 kubectl patch svc argocd-server -n argocd \
@@ -299,18 +294,31 @@ kubectl patch svc argocd-server -n argocd \
 
 Now we login to ArgoCD from our PC by entering the IP address of any node and the specified port for argo (`kubectl get svc argocd-server -n argocd`) in our browser. Change the password and delete the secret from k8s: `kubectl -n argocd delete secret argocd-initial-admin-secret`.
 
-### 5b. SealedSecrets
+### 5b. Argo CD applications
+
+For existing Helm releases, read the [handover steps](../README.md#existing-helm-releases)
+before creating the Applications. The commands below enable automatic sync.
+On a fresh cluster, register the public Bitnami Helm OCI repository first.
 
 ```
 kubectl create namespace apps
-helm repo add bitnami https://charts.bitnami.com/bitnami
-helm repo update
-helm upgrade --install sealed-secrets bitnami/sealed-secrets \
-  -n kube-system
+kubectl apply -f argocd/repositories/bitnamicharts.yaml
+kubectl apply -f argocd/apps/sealed-secrets.yaml
 ```
 Verify:
 ```
 kubectl -n kube-system get pods -l app.kubernetes.io/name=sealed-secrets
+```
+
+Restore the original sealing keys before syncing existing SealedSecrets.
+For Pi-hole, provision the `pihole-admin` Secret (key `password`) in `apps`,
+the `local-path` StorageClass and a node labeled `pihole=true`.
+Complete [Longhorn node preparation](longhorn.md) before installing Longhorn.
+
+```bash
+kubectl apply -f argocd/apps/pihole.yaml
+kubectl apply -f argocd/apps/longhorn.yaml
+kubectl get applications -n argocd
 ```
 
 ### If you need to create a sealed secret to commit to a repo
