@@ -1,0 +1,10 @@
+# home-gw terminates TLS and forwards HTTP to argocd-server:80.
+configs:
+  cm:
+    url: http://argocd.home.fedoteh.com.ar
+  params:
+    server.insecure: true
+
+crds:
+  annotations:
+    argocd.argoproj.io/sync-options: ServerSideApply=true,Prune=false

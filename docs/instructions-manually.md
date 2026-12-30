@@ -204,27 +204,28 @@ chmod 700 get_helm.sh
 
 And *verify* with: `helm version`.
 
-Note we will install Helm in the cluster later. The binaries are installed now in the control plane node for 2 reasons: 
-1. Easier to continue the following steps
-2. Could be a helpful debugging tool, should any issues arise
+Use Helm for the initial Cilium and Argo CD installations. After the root
+Application is active, Argo CD reconciles both charts from Git.
 
 ### 3e. Installing Cilium
 
-For existing installations follow the [staged upgrade guide](chart-upgrades.md).
+For existing installations follow the [handover guide](app-of-apps.md).
 
 From the repository root, check the API server address, devices and pod CIDR in
-[`apps/cilium/values.yaml`](../apps/cilium/values.yaml). On a fresh cluster,
-install the Gateway API CRDs before Cilium.
+[`apps/cilium/values.yaml`](../apps/cilium/values.yaml). Run
+`kubectl kustomize argocd` and use the rendered Cilium and Argo CD chart
+versions for bootstrap. The examples below match the initial adoption pins.
+Use the [newer Gateway bundle](chart-upgrades.md#cilium) for Cilium 1.20.
 ```
-kubectl apply --server-side -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.3/experimental-install.yaml
+kubectl apply --server-side -f https://github.com/kubernetes-sigs/gateway-api/releases/download/monthly-2025.12/monthly-2025.12-install.yaml
 helm repo add cilium https://helm.cilium.io/
 helm repo update
 helm install cilium cilium/cilium \
-  --version 1.20.6 \
+  --version 1.18.5 \
   --namespace kube-system \
   --values apps/cilium/values.yaml
 ```
-> *Note*: We are removing kube-proxy entirely (`--set kubeProxyReplacement=true`); Cilium handles service routing via eBPF.
+> *Note*: The values file enables kube-proxy replacement. Cilium handles service routing via eBPF.
 
 At this point, you could run `kubectl -n kube-system delete ds kube-proxy && kubectl -n kube-system delete configmap kube-proxy`—this will delete redundant kube-proxy related resources that are not needed anymore.
 
@@ -287,40 +288,39 @@ helm repo update
 
 helm install argocd argo/argo-cd \
   --version 9.2.3 \
-  --namespace argocd
+  --namespace argocd \
+  --values apps/argocd/values.yaml --wait
 
-kubectl patch svc argocd-server -n argocd \
-  -p '{"spec":{"type":"NodePort"}}'
-
+kubectl -n argocd port-forward svc/argocd-server 8080:80
 ```
 
-Now we login to ArgoCD from our PC by entering the IP address of any node and the specified port for argo (`kubectl get svc argocd-server -n argocd`) in our browser. Change the password and delete the secret from k8s: `kubectl -n argocd delete secret argocd-initial-admin-secret`.
+Open http://localhost:8080 on the machine running the port forward. This
+cluster terminates TLS at the Gateway. Change the initial password before
+deleting the initial Secret with `kubectl -n argocd delete secret argocd-initial-admin-secret`.
 
 ### 5b. Argo CD applications
 
-For existing clusters follow the [upgrade guide](chart-upgrades.md) first.
-The fresh install commands below enable automatic sync.
-On a fresh cluster, register the public Bitnami Helm OCI repository first.
+For existing clusters use the [handover guide](app-of-apps.md). On a fresh
+cluster ensure the checkout is merged into `main`, Argo CD can read the Git
+repositories, and only trusted admins can merge changes. Create the apps
+namespace and restore the original sealing keys before the controller starts.
 
 ```
 kubectl create namespace apps
-kubectl apply -f argocd/repositories/bitnamicharts.yaml
-kubectl apply -f argocd/apps/sealed-secrets.yaml
-```
-Verify:
-```
-kubectl -n kube-system get pods -l app.kubernetes.io/name=sealed-secrets
 ```
 
-Restore the original sealing keys before syncing existing SealedSecrets.
 For Pi-hole, provision the `pihole-admin` Secret (key `password`) in `apps`,
 the `local-path` StorageClass and a node labeled `pihole=true`.
 Complete [Longhorn node preparation](longhorn.md) before installing Longhorn.
+The root registers the chart repository and starts all seven Applications.
+Check the bootstrap Secrets before enabling it. Verify each child after
+sync and retry dependent workloads once their controllers are ready.
 
 ```bash
-kubectl apply -f argocd/apps/pihole.yaml
-kubectl apply -f argocd/apps/longhorn.yaml
-kubectl get applications -n argocd
+kubectl -n kube-system get secret cilium-ca hubble-server-certs
+kubectl -n argocd get secret argocd-secret argocd-redis
+kubectl apply -f argocd/root.yaml
+kubectl get applications -n argocd -w
 ```
 
 ### If you need to create a sealed secret to commit to a repo

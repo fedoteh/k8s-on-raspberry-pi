@@ -1,0 +1,47 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# cluster-root watches this list. Keep root.yaml outside its own resources.
+resources:
+  - repositories/bitnamicharts.yaml
+  - apps/cilium.yaml
+  - apps/argocd.yaml
+  - apps/sealed-secrets.yaml
+  - apps/longhorn.yaml
+  - apps/pihole.yaml
+  - apps/oled-agent.yaml
+  - apps/telegram-boty.yaml
+
+# Temporary pins for this cluster. Advance ONE step per merge, then remove
+# that app's patch for the final step. See docs/chart-upgrades.md.
+patches:
+  - target:
+      kind: Application
+      name: longhorn
+    patch: |-
+      - op: test
+        path: /spec/sources/0/chart
+        value: longhorn
+      - op: replace
+        path: /spec/sources/0/targetRevision
+        value: "1.10.1"
+  - target:
+      kind: Application
+      name: cilium
+    patch: |-
+      - op: test
+        path: /spec/sources/0/chart
+        value: cilium
+      - op: replace
+        path: /spec/sources/0/targetRevision
+        value: "1.18.5"
+  - target:
+      kind: Application
+      name: pihole
+    patch: |-
+      - op: test
+        path: /spec/sources/0/chart
+        value: pihole
+      - op: replace
+        path: /spec/sources/0/targetRevision
+        value: "2.35.0"
