@@ -210,15 +210,17 @@ Note we will install Helm in the cluster later. The binaries are installed now i
 
 ### 3e. Installing Cilium
 
+For existing installations follow the [staged upgrade guide](chart-upgrades.md).
+
 From the repository root, check the API server address, devices and pod CIDR in
 [`apps/cilium/values.yaml`](../apps/cilium/values.yaml). On a fresh cluster,
 install the Gateway API CRDs before Cilium.
 ```
-kubectl create -f https://github.com/kubernetes-sigs/gateway-api/releases/download/monthly-2025.12/monthly-2025.12-install.yaml
+kubectl apply --server-side -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.3/experimental-install.yaml
 helm repo add cilium https://helm.cilium.io/
 helm repo update
 helm install cilium cilium/cilium \
-  --version 1.18.5 \
+  --version 1.20.6 \
   --namespace kube-system \
   --values apps/cilium/values.yaml
 ```
@@ -296,8 +298,8 @@ Now we login to ArgoCD from our PC by entering the IP address of any node and th
 
 ### 5b. Argo CD applications
 
-For existing Helm releases, read the [handover steps](../README.md#existing-helm-releases)
-before creating the Applications. The commands below enable automatic sync.
+For existing clusters follow the [upgrade guide](chart-upgrades.md) first.
+The fresh install commands below enable automatic sync.
 On a fresh cluster, register the public Bitnami Helm OCI repository first.
 
 ```

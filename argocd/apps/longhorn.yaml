@@ -12,7 +12,8 @@ spec:
   sources:
     - repoURL: https://charts.longhorn.io
       chart: longhorn
-      targetRevision: 1.10.1
+      # Existing clusters must follow docs/chart-upgrades.md before applying this target.
+      targetRevision: 1.13.1
       helm:
         valueFiles:
           - $values/apps/longhorn/values.yaml
