@@ -22,11 +22,11 @@ on `main`. It manages the Bitnami repository registration and seven Applications
 | Sealed Secrets | Bitnami OCI chart |
 | OLED agent, Telegram bot | Production Kustomize overlays |
 
-**Existing cluster:** follow the [one-time handover](docs/app-of-apps.md)
-after merging. Run `kubectl kustomize argocd` to see the effective versions.
-Temporary patches hold Longhorn, Cilium and Pi-hole at the installed releases
-until each [upgrade step](docs/chart-upgrades.md) is merged. Applying files
-directly from `argocd/apps/` bypasses those patches.
+This cluster has completed the [one-time handover](docs/app-of-apps.md).
+Run `kubectl kustomize argocd` to see the effective versions. Longhorn and
+Pi-hole use their child chart versions. **Cilium stays at 1.18.18** until
+every Pi meets the [kernel requirements](docs/chart-upgrades.md#cilium).
+Applying `argocd/apps/cilium.yaml` directly bypasses the pin and skips a minor release.
 
 Once the root is active, merge reviewed changes to `main` to deploy them.
 Register new child manifests in the resource list. The root itself is outside
