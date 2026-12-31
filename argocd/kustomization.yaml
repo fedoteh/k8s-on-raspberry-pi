@@ -24,4 +24,4 @@ patches:
         value: cilium
       - op: replace
         path: /spec/sources/0/targetRevision
-        value: "1.18.5"
+        value: "1.18.18"
