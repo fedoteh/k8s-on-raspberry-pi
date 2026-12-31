@@ -16,14 +16,15 @@ spec:
         valueFiles:
           - $values/apps/cilium/values.yaml
         valuesObject:
-          # Helm created this Secret at bootstrap. Avoid generating a new CA
-          # and server certificate on every Argo CD comparison.
+          # Bootstrap creates cilium-ca. Renew the Hubble leaf in-cluster.
+          certgen:
+            generateCA: false
           hubble:
             tls:
               auto:
-                enabled: false
-              server:
-                existingSecret: hubble-server-certs
+                enabled: true
+                method: cronJob
+                schedule: "0 0 1 */4 *"
           upgradeCompatibility: "1.18"
     - repoURL: https://github.com/fedoteh/k8s-on-raspberry-pi.git
       targetRevision: main
