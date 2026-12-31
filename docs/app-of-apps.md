@@ -51,9 +51,9 @@ or force. Wait for Synced and Healthy before proceeding.
 1. **Sealed Secrets** — confirm existing encrypted secrets still decrypt.
 2. **Pi-hole** — check the existing PVC, DNS VIP and TCP/UDP queries.
 3. **Cilium** — verify the agent and operator rollouts, node connectivity
-   and Gateway routes. The child reuses `hubble-server-certs`. The CA and
-   certificate remain outside Argo CD, so monitor expiry and renew them
-   separately.
+   and Gateway routes. Cilium's `hubble-generate-certs` job renews the server
+   certificate with the bootstrap `cilium-ca` on sync and every four months.
+   Monitor the CA separately and plan its rotation before expiry.
 4. **Argo CD** — expect a possible controller or server restart. Check the
    UI through the Gateway, Git access and reconciliation. The chart reuses
    the bootstrap credentials and leaves TLS termination to the Gateway.
