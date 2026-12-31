@@ -153,14 +153,14 @@ sudo apt install -y apt-transport-https ca-certificates curl gpg
 Add the signing key:
 ```
 sudo mkdir -p /etc/apt/keyrings
-curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.35/deb/Release.key \
+curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.36/deb/Release.key \
   | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
 ```
 
 Add the repo:
 ```
 echo "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] \
-https://pkgs.k8s.io/core:/stable:/v1.35/deb/ /" \
+https://pkgs.k8s.io/core:/stable:/v1.36/deb/ /" \
 | sudo tee /etc/apt/sources.list.d/kubernetes.list
 ```
 
@@ -168,7 +168,7 @@ https://pkgs.k8s.io/core:/stable:/v1.35/deb/ /" \
 
 ```
 sudo apt update
-sudo apt install -y kubelet kubeadm kubectl
+sudo apt install -y kubelet=1.36.8-1.1 kubeadm=1.36.8-1.1 kubectl=1.36.8-1.1
 # And prevent unintended upgrades with this:
 sudo apt-mark hold kubelet kubeadm kubectl
 ```
@@ -187,7 +187,8 @@ In your "control plane" Pi (most likely you'll have at least one, this guide wil
 
 ```
 sudo kubeadm init \
-  --kubernetes-version v1.35.0 \
+  --kubernetes-version v1.36.8 \
+  --skip-phases=addon/kube-proxy \
   --apiserver-advertise-address <put-your-master-node-ip> \
   --pod-network-cidr 10.244.0.0/16
 ```
@@ -226,9 +227,9 @@ helm install cilium cilium/cilium \
   --namespace kube-system \
   --values apps/cilium/values.yaml
 ```
-> *Note*: The values file enables kube-proxy replacement. Cilium handles service routing via eBPF.
-
-At this point, you could run `kubectl -n kube-system delete ds kube-proxy && kubectl -n kube-system delete configmap kube-proxy`—this will delete redundant kube-proxy related resources that are not needed anymore.
+The values file enables kube-proxy replacement. Cilium handles service routing
+via eBPF. Keep `--skip-phases=addon/kube-proxy` on subsequent
+`kubeadm upgrade apply` commands and verify service connectivity after each upgrade.
 
 ### 3f. Join workers
 

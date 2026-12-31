@@ -5,7 +5,7 @@ I want to certify CKA so this is my logbook for everything I've done so far. Som
 - Three Raspberry Pi 5: 1 would be the master node, 2 workers
 - Use Raspberry Pi OS as-is. Modify whatever is necessary at the kernel level or installed packages so kubeadm works
 - Use non-deprecated (or soon to be deprecated) CNIs, e.g., Cilium
-- Use Kubernetes v1.35 (currently just released)
+- Run Kubernetes v1.36.8 with kubeadm on Raspberry Pi OS
 
 ## App of Apps
 
