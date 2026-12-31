@@ -12,8 +12,8 @@ resources:
   - apps/oled-agent.yaml
   - apps/telegram-boty.yaml
 
-# Temporary pins for this cluster. Advance ONE step per merge, then remove
-# that app's patch for the final step. See docs/chart-upgrades.md.
+# Keep Cilium at 1.18.18 until every Pi exposes /sys/kernel/btf/vmlinux.
+# Test 1.19 first, then update Gateway API before 1.20. See docs/chart-upgrades.md.
 patches:
   - target:
       kind: Application

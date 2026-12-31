@@ -214,14 +214,15 @@ For existing installations follow the [handover guide](app-of-apps.md).
 From the repository root, check the API server address, devices and pod CIDR in
 [`apps/cilium/values.yaml`](../apps/cilium/values.yaml). Run
 `kubectl kustomize argocd` and use the rendered Cilium and Argo CD chart
-versions for bootstrap. The examples below match the initial adoption pins.
-Use the [newer Gateway bundle](chart-upgrades.md#cilium) for Cilium 1.20.
+versions for bootstrap. The example uses the effective Cilium 1.18.18 pin.
+Review the [kernel and Gateway API prerequisites](chart-upgrades.md#cilium)
+before changing the Cilium version.
 ```
 kubectl apply --server-side -f https://github.com/kubernetes-sigs/gateway-api/releases/download/monthly-2025.12/monthly-2025.12-install.yaml
 helm repo add cilium https://helm.cilium.io/
 helm repo update
 helm install cilium cilium/cilium \
-  --version 1.18.5 \
+  --version 1.18.18 \
   --namespace kube-system \
   --values apps/cilium/values.yaml
 ```

@@ -1,9 +1,13 @@
 # Handing the existing cluster to Argo CD
 
-Run once from a checkout of the merged `main` branch. For a new cluster,
-start with the [installation guide](instructions-manually.md). The root and
-all Git values sources read GitHub, so an unpublished branch cannot supply
-the configuration.
+This handover is complete on the home cluster. Once `cluster-root` is
+active, use the [upgrade guide](chart-upgrades.md) and leave the adoption
+overlay alone. For a new cluster, start with the
+[installation guide](instructions-manually.md).
+
+For another existing cluster, run once from a checkout of the merged
+`main` branch. The root and all Git values sources read GitHub, so an
+unpublished branch cannot supply the configuration.
 
 ## Before the handover
 
@@ -26,8 +30,9 @@ kubectl kustomize argocd
 ```
 
 Compare the rendered chart revisions with the live releases and Longhorn's
-synced revision. Stop if they differ. The initial versions are Cilium 1.18.5,
-Argo CD 9.2.3, Sealed Secrets 2.5.19, Pi-hole 2.35.0 and Longhorn 1.10.1.
+synced revision. Stop if they differ. The original handover used Cilium
+1.18.5, Argo CD 9.2.3, Sealed Secrets 2.5.19, Pi-hole 2.35.0 and Longhorn
+1.10.1. Several chart versions have since advanced.
 Confirm that the existing three Applications match the rendered specs.
 
 ## Review the four Helm releases
