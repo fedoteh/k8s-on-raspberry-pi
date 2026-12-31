@@ -16,3 +16,12 @@ k8sServicePort: 6443
 kubeProxyReplacement: true
 l2announcements:
   enabled: true
+
+# Keep two of the three nodes available during each DaemonSet rollout.
+updateStrategy:
+  rollingUpdate:
+    maxUnavailable: 1
+envoy:
+  updateStrategy:
+    rollingUpdate:
+      maxUnavailable: 1
